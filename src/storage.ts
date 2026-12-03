@@ -47,8 +47,8 @@ export interface RestorePoint {
   backgroundSettings: BackgroundSettings
 }
 
-const STORAGE_KEY = 'quick-nav-items'
-const BACKGROUND_SETTINGS_KEY = 'quick-nav-background-settings'
+export const STORAGE_KEY = 'quick-nav-items'
+export const BACKGROUND_SETTINGS_KEY = 'quick-nav-background-settings'
 const MEMO_UI_SETTINGS_KEY = 'quick-nav-memo-ui-settings'
 const RESTORE_POINTS_KEY = 'quick-nav-restore-points'
 const MAX_RESTORE_POINTS = 5
@@ -59,7 +59,7 @@ const defaultBackgroundSettings: BackgroundSettings = {
 }
 
 const defaultMemoUiSettings: MemoUiSettings = {
-  collapsed: false
+  collapsed: true
 }
 
 // 默认数据
@@ -218,92 +218,126 @@ export class NavStorage {
     }
   }
 
+  static initialNavItems(): NavItem[] {
+    return defaultNavItems.map(normalizeNavItem)
+  }
+
+  static async readSyncItems(): Promise<NavItem[]> {
+    const stored = await chrome.storage.local.get(STORAGE_KEY)
+    return (stored[STORAGE_KEY] ?? defaultNavItems).map(normalizeNavItem)
+  }
+
+  static async changeNavigation(change: (visible: NavItem[]) => NavItem[]): Promise<void> {
+    await this.editStoredItems(items => {
+      const before = items.filter(row => !row.deletedAt)
+      const after = change(before)
+      const byId = new Map(after.map(row => [row.id, row]))
+      const now = Date.now()
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].deletedAt) continue
+        const next = byId.get(items[i].id)
+        if (!next) items[i] = { ...items[i], deletedAt: now, updatedAt: now }
+        else if (next !== items[i]) items[i] = { ...next, updatedAt: now }
+      }
+      return true
+    })
+  }
+
+  private static async editStoredItems<T>(edit: (items: NavItem[]) => T): Promise<T> {
+    return navigator.locks.request(STORAGE_KEY, async () => {
+      const items = await this.readSyncItems()
+      const result = edit(items)
+      if (result !== null) await this.setNavItems(items)
+      return result
+    })
+  }
+
   // 添加导航项
   static async addNavItem(item: Omit<NavItem, 'id' | 'createdAt' | 'updatedAt'>): Promise<NavItem> {
-    const items = await this.getNavItems()
-    const existingItem = items.find(currentItem => isDuplicateUrl(currentItem.url, item.url))
-    if (existingItem) {
-      throw new DuplicateNavItemError(existingItem)
-    }
+    return this.editStoredItems(items => {
+      const existingItem = items.find(currentItem => !currentItem.deletedAt && isDuplicateUrl(currentItem.url, item.url))
+      if (existingItem) {
+        throw new DuplicateNavItemError(existingItem)
+      }
 
-    const now = Date.now()
-    const newItem: NavItem = normalizeNavItem({
-      ...item,
-      favicon: item.favicon || deriveFaviconUrl(item.url),
-      clicks: item.clicks || 0,
-      pinned: Boolean(item.pinned),
-      id: now.toString(),
-      createdAt: now,
-      updatedAt: now
+      const now = Date.now()
+      const newItem: NavItem = normalizeNavItem({
+        ...item,
+        favicon: item.favicon || deriveFaviconUrl(item.url),
+        clicks: item.clicks || 0,
+        pinned: Boolean(item.pinned),
+        id: crypto.randomUUID(),
+        createdAt: now,
+        updatedAt: now
+      })
+      items.push(newItem)
+      return newItem
     })
-    items.push(newItem)
-    await this.setNavItems(items)
-    return newItem
   }
 
   // 更新导航项
   static async updateNavItem(id: string, updates: Partial<NavItem>): Promise<NavItem | null> {
-    const items = await this.getNavItems()
-    const index = items.findIndex(item => item.id === id)
-    if (index === -1) return null
+    return this.editStoredItems(items => {
+      const index = items.findIndex(item => !item.deletedAt && item.id === id)
+      if (index === -1) return null
 
-    if (updates.url) {
-      const duplicateItem = items.find(item => item.id !== id && isDuplicateUrl(item.url, updates.url!))
-      if (duplicateItem) {
-        throw new DuplicateNavItemError(duplicateItem)
+      if (updates.url) {
+        const duplicateItem = items.find(item => !item.deletedAt && item.id !== id && isDuplicateUrl(item.url, updates.url!))
+        if (duplicateItem) {
+          throw new DuplicateNavItemError(duplicateItem)
+        }
       }
-    }
 
-    const nextUrl = updates.url || items[index].url
-    const nextFavicon = "favicon" in updates
-      ? updates.favicon
-      : updates.url
-        ? deriveFaviconUrl(nextUrl)
-        : items[index].favicon
+      const nextUrl = updates.url || items[index].url
+      const nextFavicon = "favicon" in updates
+        ? updates.favicon
+        : updates.url
+          ? deriveFaviconUrl(nextUrl)
+          : items[index].favicon
 
-    const updatedItem = normalizeNavItem({
-      ...items[index],
-      ...updates,
-      id, // 确保ID不变
-      favicon: nextFavicon,
-      updatedAt: Date.now()
+      const updatedItem = normalizeNavItem({
+        ...items[index],
+        ...updates,
+        id, // 确保ID不变
+        favicon: nextFavicon,
+        updatedAt: Date.now()
+      })
+      items[index] = updatedItem
+      return updatedItem
     })
-    items[index] = updatedItem
-    await this.setNavItems(items)
-    return updatedItem
   }
 
   // 增加点击次数
   static async incrementClicks(id: string): Promise<NavItem | null> {
-    const items = await this.getNavItems()
-    const index = items.findIndex(item => item.id === id)
-    if (index === -1) return null
+    return this.editStoredItems(items => {
+      const index = items.findIndex(item => !item.deletedAt && item.id === id)
+      if (index === -1) return null
 
-    const updatedItem = normalizeNavItem({
-      ...items[index],
-      clicks: (items[index].clicks || 0) + 1,
-      lastVisitedAt: Date.now(),
-      updatedAt: Date.now()
+      const updatedItem = normalizeNavItem({
+        ...items[index],
+        clicks: (items[index].clicks || 0) + 1,
+        lastVisitedAt: Date.now(),
+        updatedAt: Date.now()
+      })
+      items[index] = updatedItem
+      return updatedItem
     })
-    items[index] = updatedItem
-    await this.setNavItems(items)
-    return updatedItem
   }
 
   static async togglePinned(id: string): Promise<NavItem | null> {
-    const items = await this.getNavItems()
-    const index = items.findIndex(item => item.id === id)
-    if (index === -1) return null
+    return this.editStoredItems(items => {
+      const index = items.findIndex(item => !item.deletedAt && item.id === id)
+      if (index === -1) return null
 
-    const updatedItem = normalizeNavItem({
-      ...items[index],
-      pinned: !items[index].pinned,
-      updatedAt: Date.now()
+      const updatedItem = normalizeNavItem({
+        ...items[index],
+        pinned: !items[index].pinned,
+        updatedAt: Date.now()
+      })
+
+      items[index] = updatedItem
+      return updatedItem
     })
-
-    items[index] = updatedItem
-    await this.setNavItems(items)
-    return updatedItem
   }
 
   // 删除导航项

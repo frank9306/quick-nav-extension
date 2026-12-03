@@ -1,7 +1,7 @@
 {
   "name": "quick-nav-extension",
   "displayName": "Quick nav extension",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "description": "QuickNav - 智能导航助手：打造专属个人导航站，一键直达常用网站和工具",
   "author": "liufrank621@gmail.com",
   "scripts": {
@@ -26,17 +26,26 @@
     "vitest": "4.1.7"
   },
   "manifest": {
+    "minimum_chrome_version": "120",
     "host_permissions": [
-      "https://*/*"
+      "https://*/*",
+      "http://127.0.0.1/*",
+      "http://localhost/*"
     ],
     "permissions": [
       "tabs",
       "storage",
-      "contextMenus"
+      "contextMenus",
+      "alarms",
+      "offscreen"
     ],
     "action": {
       "default_popup": "popup.html",
       "default_title": "Quick Nav - 快速添加导航"
+    },
+    "content_security_policy": {
+      "extension_pages": "script-src 'self'; object-src 'none'",
+      "sandbox": "sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-eval'; worker-src blob:; connect-src 'none'; object-src 'none'"
     }
   }
 }

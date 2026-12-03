@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-03",
+  "browser": "Chrome/158.0.8127.38",
+  "build_tree_sha256": "34927515745f95c469e38294ea2153a772e764c360166aa218651b97c28b3c25",
+  "openviking": "0.5.5, isolated tenant; deterministic model endpoints; real filesystem, version checks and text search",
+  "checks": {
+    "http": [
+      "navigation editing, bulk categories/tags, pin, sort, search, network/local wallpaper and preview",
+      "two independent profiles and identities; merged complete snapshots",
+      "automatic memo propagation in 29.8 s",
+      "reverse automatic propagation to an open new tab",
+      "visit and wallpaper data remain local",
+      "script export matches editor without device key",
+      "concurrent independent edits survive; latest committed edit wins on both profiles",
+      "offline profile rejoins and observes deletion on real newtab startup",
+      "restore just one previous record on both profiles",
+      "one deleted memo restored to its original date and identity"
+    ],
+    "openviking": [
+      "navigation editing, bulk categories/tags, pin, sort, search, network/local wallpaper and preview",
+      "two independent profiles and identities; merged complete snapshots",
+      "automatic memo propagation in 26.1 s",
+      "reverse automatic propagation to an open new tab",
+      "visit and wallpaper data remain local",
+      "script export matches editor without device key",
+      "concurrent independent edits survive; latest committed edit wins on both profiles",
+      "offline profile rejoins and observes deletion on real newtab startup",
+      "restore just one previous record on both profiles",
+      "one deleted memo restored to its original date and identity",
+      "real OV finds daily memo and site; deleted title absent from current documents"
+    ],
+    "switch": [
+      "all three settings tabs fit 390px and desktop viewport",
+      "idle sync creates no history; remote file loss preserves local data; retry after recovery succeeds",
+      "both existing Chrome profiles switched live from HTTP to OpenViking; prior bookmarks retained and reverse edit propagated"
+    ],
+    "legacy": [
+      "pre-existing bookmarks, click counts, wallpaper interval and dated memo loaded in local mode",
+      "real toolbar action popup saved the active tab; new settings list updated"
+    ]
+  }
+}

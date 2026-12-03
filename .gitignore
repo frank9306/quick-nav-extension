@@ -37,3 +37,10 @@ keys.json
 
 # typescript
 *.tsbuildinfo
+
+# Local QuickNav exports and sample server data
+quicknav-adapter.js
+quicknav-config.json
+quicknav-variables.json
+quicknav-snapshot.json
+quicknav-snapshot.json.tmp

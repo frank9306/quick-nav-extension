@@ -249,6 +249,17 @@ export function filterNavItems(items: NavItem[], selectedCategory: string, searc
   return selectedCategory === RECENT_CATEGORY_NAME ? searched : sortNavItems(searched)
 }
 
+export function getLauncherView(items: NavItem[], query: string): {
+  kind: "pinned" | "recent" | "search"
+  items: NavItem[]
+} {
+  if (query.trim()) return { kind: "search", items: filterNavItems(items, ALL_CATEGORY_NAME, query) }
+  const pinned = items.filter(item => item.pinned)
+  if (!pinned.length) return { kind: "recent", items: filterNavItems(items, RECENT_CATEGORY_NAME, "") }
+  pinned.sort((a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER))
+  return { kind: "pinned", items: pinned }
+}
+
 export function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
 

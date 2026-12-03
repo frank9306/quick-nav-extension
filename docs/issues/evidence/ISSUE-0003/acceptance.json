@@ -1,0 +1,27 @@
+{
+  "browser": "Chrome/158.0.8127.38",
+  "checks": [
+    "six offline previews decode from the extension package",
+    "new tab cycles all six offline and wraps",
+    "new tab, options and popup resolve the same brand asset",
+    "custom wallpaper takes priority",
+    "legacy IndexedDB settings populate the two named variables",
+    "custom variable reaches sandbox read and write through an authenticated HTTP adapter",
+    "default export includes script and named settings but omits credential values",
+    "full and variables-only JSON import, explicit secret export, draft isolation and persistence",
+    "variable editor fits a narrow viewport"
+  ],
+  "ego": {
+    "enabled": true,
+    "settings": "壁纸设置",
+    "offline_wallpapers": 6,
+    "personal_ov_manual_sync": "同步完成。"
+  },
+  "manifest_icon_sha256": {
+    "16": "0076775941a92c568199e79a20e8f8f0a2fd0721412a7904f4e25c9580412c86",
+    "32": "7053abb5285862645988967f88af30b44945fcb036672667dde78e1fe3750b16",
+    "48": "06c6a3f06a32e47b851c59457ff42816e07e58e70defc511abe5c295b8e9f666",
+    "64": "40f3c52f6377459016518cdf117e5c9bf1f6efbfbf36fc7d71200c90f59ec48b",
+    "128": "6370674e1efd847667c503a1435bba32b072225cca43964e5aa939efeb7d4105"
+  }
+}

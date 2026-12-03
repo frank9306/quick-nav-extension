@@ -7,6 +7,7 @@ import {
   deleteTag,
   deriveFaviconUrl,
   filterNavItems,
+  getLauncherView,
   isDuplicateUrl,
   mergeCategory,
   moveNavItemWithinCategory,
@@ -28,6 +29,30 @@ const baseItem: NavItem = {
   createdAt: 100,
   updatedAt: 100
 }
+
+describe("getLauncherView", () => {
+  it("shows up to ten visited sites when there are no pins", () => {
+    const visits = Array.from({ length: 13 }, (_, i) => ({ ...baseItem, id: String(i), lastVisitedAt: i + 1 }))
+    expect(getLauncherView([baseItem, ...visits], "  ")).toEqual({ kind: "recent", items: visits.slice(3).reverse() })
+    expect(getLauncherView([baseItem], "")).toEqual({ kind: "recent", items: [] })
+  })
+
+  it("searches beyond the pinned and visited sites", () => {
+    const pin = { ...baseItem, id: "pin", pinned: true }
+    const hidden = { ...baseItem, title: "New Archive", category: "Research", tags: ["Papers"], description: "Observatory", url: "https://atlas.org" }
+    for (const query of ["Archive", "observatory", "atlas.org", "papers", "#pap", "@research"]) {
+      expect(getLauncherView([pin, hidden], query)).toEqual({ kind: "search", items: [hidden] })
+    }
+  })
+
+  it("keeps pinned sites in manual order with stable ties after visits", () => {
+    const first = { ...baseItem, id: "one", pinned: true, order: 2 }
+    const second = { ...first, id: "two", clicks: 120, lastVisitedAt: 800, updatedAt: 800 }
+    const leading = { ...first, id: "leading", order: 1 }
+    const sites = [baseItem, first, second, leading]
+    expect(getLauncherView(sites, "")).toEqual({ kind: "pinned", items: [leading, first, second] })
+  })
+})
 
 describe("normalizeNavUrl", () => {
   it("lowercases host and removes a trailing slash", () => {

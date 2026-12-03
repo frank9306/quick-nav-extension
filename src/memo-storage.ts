@@ -38,9 +38,9 @@ function runStoreRequest<T>(mode: IDBTransactionMode, callback: (store: IDBObjec
     const store = transaction.objectStore(MEMO_STORE)
     const request = callback(store)
 
-    request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error)
-    transaction.oncomplete = () => db.close()
+    transaction.oncomplete = () => { db.close(); resolve(request.result) }
+    transaction.onabort = () => { db.close(); reject(transaction.error || new Error("备忘事务中断")) }
     transaction.onerror = () => {
       db.close()
       reject(transaction.error)
@@ -150,6 +150,7 @@ export class MemoStorage {
         } satisfies MemoDayRecord)
       })
 
+      transaction.onabort = () => { db.close(); reject(transaction.error || new Error("备忘导入事务中断")) }
       transaction.oncomplete = () => {
         db.close()
         resolve()

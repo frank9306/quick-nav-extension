@@ -1,3 +1,4 @@
+import "./sync/background"
 import { NavStorage } from "./storage"
 import { MessageUtils } from "./message-utils"
 
@@ -100,6 +101,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 
 // 监听来自content script的消息
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.topic?.startsWith("quicknav.")) return false
   console.log("收到消息:", request.action)
   
   if (request.action === "addToNav") {
